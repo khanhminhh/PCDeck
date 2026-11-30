@@ -275,6 +275,9 @@ def icon_map():
 
 # ---------------- Kết nối USB (adb reverse) ----------------
 ADB = r"C:\Android\sdk\platform-tools\adb.exe"
+if not os.path.exists(ADB):   # máy khác: dùng adb trong PATH (vd cài bằng winget Google.PlatformTools)
+    import shutil
+    ADB = shutil.which("adb") or "adb"
 
 
 def usb_keeper(port):

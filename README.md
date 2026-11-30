@@ -55,6 +55,30 @@ Tablet (app PC Deck) ──USB: 127.0.0.1:8800 (adb reverse)──> PC :8800
 - Thư viện: `pycaw psutil pywin32 uiautomation pillow` (cài cho Python 3.12).
 - Tường lửa: quy tắc **"PC Deck 8800"** mở cổng 8800 cho mạng nội bộ.
 
+## Cài trên máy mới
+
+Có thể đưa nguyên mục này cho Claude Code ở máy mới, kèm câu: "Cài PC Deck theo mục *Cài trên máy mới* trong README của https://github.com/khanhminhh/PCDeck".
+
+1. **Tải code:** `git clone https://github.com/khanhminhh/PCDeck.git C:\Users\<tên user>\PCDeck`
+2. **Python 3.12** (`winget install Python.Python.3.12`), rồi cài thư viện: `py -3.12 -m pip install pycaw psutil pywin32 uiautomation pillow`
+3. **adb** để kết nối qua USB: cài Android SDK platform-tools vào `C:\Android\sdk\platform-tools`, hoặc `winget install Google.PlatformTools` (server tự tìm `adb` trong PATH).
+4. **Tạo các file bí mật** (không có trên GitHub, phải tự tạo hoặc chép từ máy cũ):
+   - `pin.txt`: PIN Wi‑Fi, một dòng (vd `1234`);
+   - `gemini_key.txt`: Gemini API key, lấy tại https://aistudio.google.com/apikey
+5. **Tường lửa** (PowerShell quyền Admin): `New-NetFirewallRule -DisplayName "PC Deck 8800" -Direction Inbound -Protocol TCP -LocalPort 8800 -Profile Private -Action Allow`
+6. **Tự chạy khi khởi động:** tạo lối tắt `PC Deck.lnk` trong `shell:startup`, trỏ tới `pythonw.exe` của Python 3.12 với tham số `run.pyw`, thư mục chạy là thư mục PCDeck.
+7. **Nút trên Deck:** các nút "App trên PC" chỉ chạy nếu máy mới có app đó. Sửa lại trên tablet (bánh răng → Sửa / thêm nút) để chọn app của máy mới.
+8. **Claude Code trên tablet** (tuỳ chọn): thêm vào `~/.claude/settings.json` của máy mới, đổi đường dẫn cho đúng:
+   ```json
+   "statusLine": {"type": "command", "command": "py -3.12 C:/Users/<tên user>/PCDeck/claude_status.py", "refreshInterval": 30},
+   "hooks": {
+     "PreToolUse": [{"matcher": "AskUserQuestion", "hooks": [{"type": "command", "command": "py -3.12 C:/Users/<tên user>/PCDeck/claude_hook.py", "timeout": 130}]}],
+     "PermissionRequest": [{"hooks": [{"type": "command", "command": "py -3.12 C:/Users/<tên user>/PCDeck/claude_hook.py", "timeout": 130}]}]
+   }
+   ```
+9. **Tablet:** không cần cài lại. Cắm USB là chạy (cần bật Gỡ lỗi USB trên tablet và bấm "Cho phép" khi máy mới hỏi). Dùng Wi‑Fi thì vào bánh răng, nhập IP máy mới và PIN trong `pin.txt`. Nếu tablet mới thì cài `PCDeck.apk` có sẵn trong repo.
+10. Chỉ cần JDK 17 và Android SDK (build-tools 34, platform android-34) khi muốn **build lại** app.
+
 ## Đọc tin nhắn trên PC (`msgsrc.py`)
 
 1. **Zalo PC** không dùng thông báo của Windows mà có popup riêng (cửa sổ `Chrome_WidgetWin_1` khoảng 352×82). Cứ 1 giây chương trình kiểm tra popup có hiện không; nếu có thì đọc chữ bằng **UI Automation**.
