@@ -1,0 +1,14 @@
+# bí mật (chỉ để trên máy)
+gemini_key.txt
+pin.txt
+*.keystore
+android/keystore_pass.txt
+# dữ liệu chạy / nhật ký (có thể chứa nội dung tin nhắn)
+claude_status.json
+*.log
+config.json.tmp
+__pycache__/
+# file build tạm, icon tự tạo lại khi chạy
+*.idsig
+android/build/
+icons/

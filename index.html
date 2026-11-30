@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<title>PC Deck</title>
+<style>
+:root{
+  --bg:#000; --card:#0b0b0b; --line:#1f1f1f; --line2:#333;
+  --fg:#fff; --dim:#8a8a8a; --dim2:#555; --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;gap:14px;padding:18px;
+  grid-template-columns:1.1fr 1fr 1.25fr;grid-template-rows:auto 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-height:0}
+.label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.btn{appearance:none;border:1px solid var(--line2);background:transparent;color:var(--fg);
+  border-radius:14px;height:52px;min-width:52px;display:grid;place-items:center;cursor:pointer;font:inherit;
+  transition:background .12s,color .12s,transform .08s}
+.btn:active{transform:scale(.95)}
+.btn.on{background:var(--fg);color:#000;border-color:var(--fg)}
+.btn svg{width:22px;height:22px}
+.btn.sm{height:34px;min-width:34px;border-radius:10px;padding:0 12px;font-size:13px;color:var(--dim)}
+
+/* Đồng hồ */
+.clock{grid-column:1;grid-row:1}
+.time{font-weight:200;font-size:clamp(64px,9.5vw,128px);line-height:.95;letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums}
+.time .sec{font-size:.28em;color:var(--dim2);letter-spacing:0;margin-left:.15em}
+.date{font-size:18px;color:var(--dim);margin:8px 0 18px;font-weight:300}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat .v{font-size:22px;font-weight:300;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v small{font-size:12px;color:var(--dim)}
+.bar{height:3px;background:var(--line2);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--fg);transition:width .6s}
+
+/* Tin nhắn */
+.msgs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:10px}
+.msgs .head{display:flex;align-items:center;justify-content:space-between}
+.mlist{flex:1;overflow:auto;margin:0 -8px;padding:0 8px;-webkit-user-select:text}
+.msg{display:grid;grid-template-columns:44px 1fr auto;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.msg:first-child{border-top:0}
+.av{width:44px;height:44px;border-radius:50%;background:#1a1a1a;display:grid;place-items:center;overflow:hidden;
+  font-size:16px;color:var(--dim)}
+.av img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.msg .who{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .src{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-left:6px;font-weight:400}
+.msg .txt{font-size:14px;color:#cfcfcf;margin-top:3px;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.msg .tm{font-size:12px;color:var(--dim2);text-align:right}
+.msg .x{margin-top:8px;height:30px;min-width:30px;border-radius:50%;border-color:var(--line)}
+.msg .x svg{width:14px;height:14px}
+.hint{color:var(--dim2);font-size:14px;padding:14px 0;line-height:1.5}
+
+/* Âm thanh */
+.audio{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;align-items:center;gap:12px}
+.big{font-size:44px;font-weight:200;font-variant-numeric:tabular-nums;min-width:2.3em}
+.media{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
+.media .btn{height:58px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--fg) var(--p,50%),var(--line2) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+  background:var(--fg);margin-top:-11px;border:4px solid #000;box-shadow:0 0 0 1px var(--fg)}
+.apps{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:0 -6px;padding:0 6px}
+.appv{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.appv .n{font-size:14px;color:var(--dim);display:flex;justify-content:space-between;grid-column:1/3}
+.appv .n b{color:var(--fg);font-weight:500}
+.appv .btn{height:40px;min-width:40px;border-radius:12px}
+.appv .btn svg{width:18px;height:18px}
+.empty{color:var(--dim2);font-size:14px;padding:10px 0}
+
+/* Deck */
+.col3{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:14px;min-height:0}
+.deck{display:grid;flex:none;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start}
+.key{aspect-ratio:1/1;border:1px solid var(--line2);border-radius:16px;background:transparent;color:var(--fg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;cursor:pointer;
+  transition:background .12s,color .12s,transform .08s}
+.key svg{width:30px;height:30px}
+.key .ico{width:46%;max-width:64px;aspect-ratio:1/1;object-fit:contain;-webkit-user-drag:none}
+.link{position:fixed;top:16px;right:52px;font-size:11px;letter-spacing:.12em;color:var(--dim2);z-index:6}
+.key span{font-size:12px;color:var(--dim);text-align:center;line-height:1.15}
+.key:active,.key.hit{background:var(--fg);color:#000;transform:scale(.95)}
+.key:active span,.key.hit span{color:#333}
+.led{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border:1px dashed var(--line2);
+  border-radius:16px;padding:16px 18px;color:var(--dim2);font-size:14px}
+
+/* Trợ lý AI */
+.ai{flex:1;display:flex;flex-direction:column;gap:12px}
+.ai .head{display:flex;align-items:center;justify-content:space-between}
+.ai-row{display:flex;align-items:center;gap:16px}
+.mic{width:64px;height:64px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--fg);
+  display:grid;place-items:center;flex:none;transition:background .12s,color .12s,transform .08s}
+.mic svg{width:26px;height:26px}
+.mic:active{transform:scale(.94)}
+.mic.on{background:var(--fg);color:#000;animation:pulse 1.2s ease-in-out infinite}
+.mic.busy{border-style:dashed;color:var(--dim)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.ai-st{font-size:15px;color:var(--dim);line-height:1.4;min-width:0;word-break:break-word}
+.ai-st.heard{color:var(--fg)}
+.ai-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:0 -6px;padding:0 6px;-webkit-user-select:text}
+.turn-u{align-self:flex-end;max-width:85%;font-size:14px;color:var(--dim);text-align:right}
+.turn-a{font-size:16px;line-height:1.45;color:var(--fg);white-space:pre-wrap;word-break:break-word}
+.turn-a.err{color:var(--dim);font-size:14px}
+.draft{border:1px solid var(--line2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
+.draft .to{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.draft .tx{font-size:16px;line-height:1.4;white-space:pre-wrap}
+.draft .row .btn{flex:1;height:44px}
+.draft.done{opacity:.45}
+.draft.done .row{display:none}
+
+/* Usage Claude */
+.cu{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cu .stats{grid-template-columns:repeat(3,1fr);margin-top:8px}
+.cu-r{font-size:11px;color:var(--dim2);margin-top:5px;letter-spacing:0;text-transform:none}
+.cu-n{font-size:13px;color:var(--dim2);margin-top:6px}
+
+/* Claude hỏi */
+#cq{z-index:20;background:rgba(0,0,0,.94)}
+.panel.wide{width:min(760px,94vw);max-height:92vh;overflow:auto}
+.cq-q{display:flex;flex-direction:column;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.cq-h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.cq-t{font-size:19px;line-height:1.4}
+.cq-d{color:var(--dim);font-size:14px}
+.cq-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cq-o{border:1px solid var(--line2);background:transparent;color:var(--fg);border-radius:12px;padding:12px;text-align:left;
+  display:flex;flex-direction:column;gap:4px;font:inherit}
+.cq-o b{font-size:15px;font-weight:600}.cq-o span{font-size:12px;color:var(--dim);line-height:1.35}
+.cq-o.on{background:var(--fg);color:#000;border-color:var(--fg)}.cq-o.on span{color:#333}
+.cq-pre{background:#000;border:1px solid var(--line2);border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap;
+  word-break:break-all;max-height:40vh;overflow:auto;color:#ddd;-webkit-user-select:text;user-select:text}
+.cq-skip{align-self:center}
+.panel .cq-other{height:44px;font-size:15px;margin-top:0}
+
+/* Sửa nút */
+.deck{max-height:64vh;overflow-y:auto}
+.deck.editing .key{border-style:dashed;position:relative}
+.kdel{position:absolute;top:6px;right:6px;min-width:30px;height:30px;border-radius:15px;background:#222;border:1px solid var(--line2);
+  color:var(--fg);display:grid;place-items:center;font-size:12px;padding:0 8px}
+.kdel svg{width:14px;height:14px}
+.kdel.arm{background:#ff5a5a;border-color:#ff5a5a;color:#000;font-weight:600}
+.key.add b,.key.done b{font-size:34px;font-weight:200;line-height:1}
+.key.done{border-color:var(--fg)}
+#be .panel{width:min(620px,94vw);max-height:94vh;overflow:auto}
+.be-kinds{display:flex;gap:6px;flex-wrap:wrap}
+.be-kinds .btn.on{color:#000}
+.be-list{max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.be-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.be-it{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:10px;padding:10px 12px;text-align:left;
+  font:inherit;font-size:14px;display:flex;align-items:center;gap:8px}
+.be-it svg{width:18px;height:18px;flex:none}
+.be-it.on{background:var(--fg);color:#000}
+.btn.arm{background:#ff5a5a;border-color:#ff5a5a;color:#000}
+.be-err{color:#ff8a8a;font-size:13px;min-height:16px}
+
+/* Mất kết nối PC */
+.offline .pcdep{opacity:.25;pointer-events:none}
+.conn{position:fixed;top:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#000;background:#fff;
+  padding:4px 12px;border-radius:20px;display:none;z-index:5}
+.offline .conn{display:block}
+
+/* Cài đặt */
+.gear{position:fixed;top:6px;right:8px;z-index:6;border:0;background:transparent;color:var(--dim2);width:40px;height:40px}
+.gear svg{width:20px;height:20px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9}
+.sheet.show{display:flex}
+.panel{width:min(440px,90vw);background:#0b0b0b;border:1px solid var(--line2);border-radius:20px;padding:24px;
+  display:flex;flex-direction:column;gap:14px}
+.panel h2{margin:0;font-weight:300;font-size:24px}
+.panel label{font-size:12px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.panel input{width:100%;height:50px;margin-top:6px;background:#000;color:#fff;border:1px solid var(--line2);
+  border-radius:12px;padding:0 14px;font-size:18px;-webkit-user-select:text;user-select:text}
+.panel .row .btn{flex:1;padding:0 14px}
+
+@media (orientation:portrait){
+  .app{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;overflow:auto;height:auto;min-height:100%}
+  html,body{overflow:auto}
+  .clock{grid-column:1/3;grid-row:1}
+  .msgs{grid-column:1/3;grid-row:2;max-height:45vh}
+  .audio{grid-column:1;grid-row:3}
+  .col3{grid-column:2;grid-row:3}
+  .deck{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="conn">Mất kết nối PC</div>
+<button class="gear" id="gear" aria-label="Cài đặt"></button>
+<div class="link" id="link"></div>
+<div class="app">
+  <section class="card clock">
+    <div class="time" id="time">--:--<span class="sec">--</span></div>
+    <div class="date" id="date"></div>
+    <div class="stats pcdep">
+      <div class="stat"><div class="label">CPU</div><div class="v" id="cpu">–</div><div class="bar"><i id="cpuB"></i></div></div>
+      <div class="stat"><div class="label">GPU</div><div class="v" id="gpu">–</div><div class="bar"><i id="gpuB"></i></div></div>
+      <div class="stat"><div class="label">RAM</div><div class="v" id="ram">–</div><div class="bar"><i id="ramB"></i></div></div>
+      <div class="stat"><div class="label">Mạng</div><div class="v" id="net" style="font-size:13px;line-height:1.45">–</div></div>
+    </div>
+    <div class="cu pcdep" id="cu"></div>
+  </section>
+
+  <section class="card msgs pcdep">
+    <div class="head"><div class="label">Tin nhắn mới</div><button class="btn sm" id="clearAll">Đã đọc hết</button></div>
+    <div class="mlist" id="mlist"></div>
+  </section>
+
+  <section class="card audio pcdep">
+    <div class="label">Âm thanh</div>
+    <div class="row">
+      <div class="big" id="mv">–</div>
+      <input type="range" id="master" min="0" max="100" step="1">
+    </div>
+    <div class="row">
+      <button class="btn" id="muteBtn" style="flex:1" aria-label="Tắt tiếng"></button>
+      <button class="btn" id="micBtn" style="flex:1" aria-label="Micro"></button>
+    </div>
+    <div class="media">
+      <button class="btn" data-k="prev" aria-label="Bài trước"></button>
+      <button class="btn" data-k="play" aria-label="Phát / dừng"></button>
+      <button class="btn" data-k="next" aria-label="Bài sau"></button>
+    </div>
+    <div class="label">Ứng dụng</div>
+    <div class="apps" id="apps"></div>
+  </section>
+
+  <div class="col3">
+    <section class="deck pcdep" id="deck"></section>
+    <section class="card ai" id="ai">
+      <div class="head"><div class="label">Trợ lý AI</div><button class="btn sm" id="aiNew">Cuộc mới</button></div>
+      <div class="ai-row"><button class="mic" id="aiMic" aria-label="Nói với trợ lý"></button>
+        <div class="ai-st" id="aiSt">Chạm mic rồi nói: “mở Chrome”, “trả lời Duyệt là ok em”, “giá vàng hôm nay”…</div></div>
+      <div class="ai-log" id="aiLog"></div>
+    </section>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h2>Kết nối PC</h2>
+    <div><label>Địa chỉ PC</label><input id="hostIn" placeholder="172.16.65.16:8800" inputmode="url"></div>
+    <div><label>PIN (bỏ trống nếu không đặt)</label><input id="pinIn" inputmode="numeric"></div>
+    <div class="row"><button class="btn" id="cancelBtn">Huỷ</button><button class="btn on" id="saveBtn">Lưu</button></div>
+    <button class="btn" id="editBtns">Sửa / thêm nút trên Deck</button>
+  </div>
+</div>
+
+<div class="sheet" id="cq"><div class="panel wide" id="cqp"></div></div>
+
+<div class="sheet" id="be">
+  <div class="panel">
+    <h2 id="beTitle">Sửa nút</h2>
+    <div><label>Tên nút</label><input id="beName" maxlength="24"></div>
+    <div class="be-kinds" id="beKinds"></div>
+    <div id="beBody" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="be-err" id="beErr"></div>
+    <div class="row" id="beMove"><button class="btn" id="beLeft">← Lên trước</button><button class="btn" id="beRight">Ra sau →</button></div>
+    <div class="row"><button class="btn" id="beDel">Xoá nút</button><button class="btn" id="beCancel">Huỷ</button><button class="btn on" id="beSave">Lưu</button></div>
+  </div>
+</div>
+
+<script>
+const I={
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ game:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".6"/><circle cx="18" cy="13.5" r=".6"/>',
+ sword:'<path d="M14.5 4H20v5.5L10 19.5 4.5 14z"/><path d="M7 17l-3 3M8.5 12.5l3 3"/>',
+ cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+ spark:'<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>',
+ folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+ pulse:'<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+ crop:'<path d="M6 2v16h16M2 6h16v16"/>',
+ desktop:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+ moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ vol:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ volx:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+ micx:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',
+ prev:'<path d="M6 5v14M19 5l-10 7 10 7z"/>',
+ play:'<path d="M7 5l12 7-12 7z"/>',
+ next:'<path d="M18 5v14M5 5l10 7-10 7z"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ dot:'<circle cx="12" cy="12" r="3"/>'
+};
+const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${I[n]||I.dot}</svg>`;
+const $=id=>document.getElementById(id);
+const NATIVE=!!window.Android;                       // đang chạy trong app Android
+const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},
+             set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let PIN=store.get('pin'), HOST=store.get('host')||'172.16.65.16:8800';
+{const q=new URLSearchParams(location.search).get('pin');
+ if(q){PIN=q;store.set('pin',q);history.replaceState(null,'',location.pathname)}}
+// Kết nối: ưu tiên cáp USB (adb reverse -> 127.0.0.1 trên tablet), không có thì dùng Wi‑Fi.
+// Mở từ trình duyệt trên PC (http://...) thì gọi chính máy đó.
+const USB='127.0.0.1:8800';
+const WEB=location.protocol.startsWith('http');
+let MODE='usb';
+const hostOf=m=>m==='usb'?USB:HOST;
+const base=(m=MODE)=>WEB?'':'http://'+hostOf(m);
+
+async function req(m,path,body,ms=2500){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms);
+  try{
+    const r=await fetch(base(m)+path,{method:body?'POST':'GET',signal:ctl.signal,
+      headers:{'X-Pin':PIN,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+    if(r.status===401){openSheet();throw new Error('pin')}
+    return await r.json();
+  }finally{clearTimeout(to)}
+}
+function setMode(m){
+  if(m===MODE)return;MODE=m;
+  $('link').textContent=WEB?'':(m==='usb'?'USB':'Wi‑Fi');
+  loaded=false;                // nạp lại nút (đường dẫn icon theo kết nối mới)
+}
+async function api(path,body){
+  try{return await req(MODE,path,body)}
+  catch(e){
+    if(e.message==='pin'||WEB)throw e;
+    const other=MODE==='usb'?'wifi':'usb';   // đường hiện tại hỏng -> thử ngay đường kia
+    const r=await req(other,path,body);setMode(other);return r;
+  }
+}
+if(!WEB)$('link').textContent='USB';
+// Đang dùng Wi‑Fi thì cứ 5 giây thử lại USB, cắm cáp vào là tự chuyển về USB
+setInterval(async()=>{if(WEB||MODE==='usb')return;
+  try{await req('usb','/api/ping',null,800);setMode('usb');poll()}catch(e){}},5000);
+
+/* Đồng hồ (chạy hoàn toàn trên tablet) */
+const DAYS=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const p2=n=>String(n).padStart(2,'0');
+function tick(){
+  const d=new Date();
+  $('time').innerHTML=`${p2(d.getHours())}:${p2(d.getMinutes())}<span class="sec">${p2(d.getSeconds())}</span>`;
+  $('date').textContent=`${DAYS[d.getDay()]}, ${d.getDate()} tháng ${d.getMonth()+1}, ${d.getFullYear()}`;
+}
+setInterval(tick,1000);tick();
+
+/* Cài đặt */
+$('gear').innerHTML=svg('gear');
+function openSheet(){$('hostIn').value=HOST;$('pinIn').value=PIN;$('sheet').classList.add('show')}
+$('gear').onclick=openSheet;
+$('cancelBtn').onclick=()=>$('sheet').classList.remove('show');
+$('saveBtn').onclick=()=>{HOST=$('hostIn').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');PIN=$('pinIn').value.trim();
+  store.set('host',HOST);store.set('pin',PIN);$('sheet').classList.remove('show');loaded=false;init()};
+
+/* Tin nhắn: đọc từ PC (popup Zalo PC + thông báo Windows của Messenger/Discord) */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'vừa xong';if(s<3600)return Math.floor(s/60)+' phút';
+  const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())}
+let MSG=[],msgVer=-1;
+function renderMsgs(){
+  const box=$('mlist');
+  if(!MSG.length){box.innerHTML='<div class="hint">Không có tin nhắn mới</div>';return}
+  box.innerHTML=MSG.map(m=>`<div class="msg" data-id="${m.id}">
+      <div class="av">${esc((m.title||'?').trim()[0]||'?')}</div>
+      <div style="min-width:0"><div class="who">${esc(m.title)}<span class="src">${esc(m.app)}</span></div>
+        <div class="txt">${esc(m.text).replace(/\n/g,'<br>')}</div></div>
+      <div><div class="tm">${ago(m.time)}</div><button class="btn x" data-x="${m.id}">${svg('x')}</button></div>
+    </div>`).join('');
+  box.querySelectorAll('.msg').forEach(el=>el.onclick=e=>{
+    const x=e.target.closest('[data-x]');
+    if(x){api('/api/messages/dismiss',{id:x.dataset.x}).then(loadMsgs).catch(()=>{});return}
+    api('/api/messages/open',{id:el.dataset.id}).then(loadMsgs).catch(()=>{})});
+}
+async function loadMsgs(){try{const r=await api('/api/messages');msgVer=r.ver;MSG=r.items;renderMsgs()}catch(e){}}
+$('clearAll').onclick=()=>api('/api/messages/clear',{}).then(loadMsgs).catch(()=>{});
+renderMsgs();setInterval(renderMsgs,30000);   // cập nhật "x phút"
+
+/* Âm thanh */
+let dragging=null,lastSend=0,pending=null;
+function sendThrottled(path,body){
+  pending={path,body};const now=Date.now();
+  if(now-lastSend>90){lastSend=now;api(path,body).catch(()=>{});pending=null}
+  else setTimeout(()=>{if(pending){lastSend=Date.now();api(pending.path,pending.body).catch(()=>{});pending=null}},100);
+}
+function setP(el){el.style.setProperty('--p',el.value+'%')}
+const m=$('master');
+m.addEventListener('input',()=>{dragging='master';setP(m);$('mv').textContent=m.value;sendThrottled('/api/master',{vol:+m.value})});
+m.addEventListener('change',()=>{setTimeout(()=>dragging=null,600)});
+let A={};
+$('muteBtn').onclick=()=>api('/api/master',{mute:!A.muted}).then(poll).catch(()=>{});
+$('micBtn').onclick=()=>api('/api/mic',{mute:!A.mic_muted}).then(poll).catch(()=>{});
+document.querySelectorAll('.media .btn').forEach(b=>{b.innerHTML=svg(b.dataset.k);b.onclick=()=>api('/api/media',{key:b.dataset.k}).catch(()=>{})});
+
+function renderApps(apps){
+  const box=$('apps');
+  if(!apps.length){box.innerHTML='<div class="empty">Chưa có ứng dụng nào phát âm thanh</div>';box.dataset.keys='';return}
+  const keys=apps.map(a=>a.name).join('|');
+  if(box.dataset.keys!==keys){
+    box.dataset.keys=keys;box.innerHTML='';
+    apps.forEach(a=>{
+      const row=document.createElement('div');row.className='appv';row.dataset.name=a.name;
+      row.innerHTML=`<div class="n"><b>${esc(a.title||a.name)}</b><span class="pv"></span></div>
+        <input type="range" min="0" max="100" step="1"><button class="btn"></button>`;
+      const r=row.querySelector('input'),b=row.querySelector('button');
+      r.addEventListener('input',()=>{dragging=a.name;setP(r);row.querySelector('.pv').textContent=r.value;
+        sendThrottled('/api/app',{name:a.name,vol:+r.value})});
+      r.addEventListener('change',()=>setTimeout(()=>dragging=null,600));
+      b.onclick=()=>api('/api/app',{name:a.name,mute:!b.classList.contains('on')}).then(poll).catch(()=>{});
+      box.appendChild(row);
+    });
+  }
+  apps.forEach(a=>{
+    const row=box.querySelector(`[data-name="${CSS.escape(a.name)}"]`);if(!row)return;
+    const r=row.querySelector('input'),b=row.querySelector('button');
+    if(dragging!==a.name){r.value=a.vol;setP(r);row.querySelector('.pv').textContent=a.vol}
+    b.classList.toggle('on',a.muted);b.innerHTML=svg(a.muted?'volx':'vol');
+  });
+}
+
+/* Thông số PC */
+const fmt=b=>b>1048576?(b/1048576).toFixed(1)+' MB/s':(b/1024).toFixed(0)+' KB/s';
+function stat(id,v){$(id).innerHTML=v==null?'–':`${v}<small>%</small>`;$(id+'B').style.width=(v||0)+'%'}
+// Chỉ báo mất kết nối khi hỏng 3 lần liên tiếp (~5 giây), tránh nhấp nháy vì Wi‑Fi chập chờn
+let fails=0;
+function online(ok){fails=ok?0:fails+1;document.body.classList.toggle('offline',fails>=3)}
+
+let loaded=false;
+async function poll(){
+  if(document.hidden)return;
+  if(!loaded)return init();
+  try{
+    const s=await api('/api/state');online(true);
+    if(s.msg_ver!==msgVer)loadMsgs();
+    A=s.audio;
+    if(dragging!=='master'&&A.master!=null){m.value=A.master;setP(m);$('mv').textContent=A.master}
+    $('muteBtn').classList.toggle('on',!!A.muted);$('muteBtn').innerHTML=svg(A.muted?'volx':'vol');
+    $('micBtn').classList.toggle('on',!!A.mic_muted);$('micBtn').innerHTML=svg(A.mic_muted?'micx':'mic');
+    $('micBtn').disabled=A.mic_muted==null;$('micBtn').style.opacity=A.mic_muted==null?.3:1;
+    renderApps(A.apps||[]);
+    renderUsage(s.usage);renderClaudeQ(s.claude_q);
+    const t=s.stats;stat('cpu',t.cpu);stat('gpu',t.gpu);stat('ram',t.ram);
+    $('net').innerHTML=`↓ ${fmt(t.down)}<br>↑ ${fmt(t.up)}`;
+  }catch(e){if(e.message!=='pin')online(false)}
+}
+
+/* Nút Deck */
+async function init(){
+  try{
+    const c=await api('/api/config');loaded=true;online(true);
+    BTN=c.buttons;renderDeck();
+    poll();
+  }catch(e){if(e.message!=='pin')online(false)}
+}
+
+/* ---------------- Trợ lý AI (giọng nói -> Gemini, chạy trên tablet) ---------------- */
+const AI={cfg:null,cfgAt:0,hist:[],draft:null,listening:false,busy:false,note:''};
+if(!NATIVE)$('ai').style.display='none';
+$('aiMic').innerHTML=svg('mic');
+let httpSeq=0;const httpWait={};
+window.onHttp=(id,code,body)=>{const f=httpWait[id];if(f){delete httpWait[id];f(code,body)}};
+function gcall1(model,body){
+  return new Promise((res,rej)=>{
+    const id='h'+(++httpSeq);
+    httpWait[id]=(code,txt)=>{let j;try{j=JSON.parse(txt)}catch(e){const er=new Error('Lỗi mạng ('+code+')');er.code=code;return rej(er)}
+      if(code>=400||j.error){const er=new Error((j.error&&j.error.message)||('HTTP '+code));er.code=code;return rej(er)}res(j)};
+    Android.http(id,`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,AI.cfg.key,JSON.stringify(body));
+  });
+}
+async function gcall(body){            // model chính quá tải (503/429) -> thử model dự phòng
+  const ms=[AI.cfg.model,...(AI.cfg.fallback||[])];let last;
+  for(const m of ms){try{return await gcall1(m,body)}catch(e){last=e;if(!(e.code===503||e.code===429||e.code===500||e.code===0))throw e}}
+  throw new Error('Gemini đang quá tải, thử lại sau ít phút');
+}
+async function aiCfg(){
+  if(!AI.cfg||Date.now()-AI.cfgAt>600000){AI.cfg=await req(MODE,'/api/ai',null,8000);AI.cfgAt=Date.now()}
+  if(!AI.cfg.key){AI.cfg=null;throw new Error('Chưa có Gemini API key: lưu key vào file gemini_key.txt trong thư mục PCDeck trên PC.')}
+}
+const TOOLS=[{functionDeclarations:[
+ {name:'open_app',description:'Mở một ứng dụng trên PC hoặc bấm một nút của Deck (vd Chrome, Zalo, Task Manager, Khoá máy, Tắt màn hình, Chụp màn hình).',
+  parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Tên app hoặc nút, dùng đúng tên trong danh sách nếu có'}},required:['name']}},
+ {name:'draft_reply',description:'Soạn bản nháp tin nhắn trả lời. Bản nháp hiện trên tablet để người dùng bấm Gửi; hàm này KHÔNG gửi.',
+  parameters:{type:'OBJECT',properties:{app:{type:'STRING',enum:['Zalo','Messenger','Discord']},
+   to:{type:'STRING',description:'Tên cuộc trò chuyện, chép y nguyên từ danh sách tin nhắn (kể cả tiền tố "Nhóm:")'},
+   text:{type:'STRING',description:'Nội dung tin nhắn sẽ gửi'}},required:['app','to','text']}},
+ {name:'web_search',description:'Tra cứu thông tin mới trên Internet: tin tức, giá cả, thời tiết, tỉ số, lịch, sự kiện…',
+  parameters:{type:'OBJECT',properties:{query:{type:'STRING'}},required:['query']}},
+ {name:'media',description:'Điều khiển âm thanh trên PC.',
+  parameters:{type:'OBJECT',properties:{action:{type:'STRING',enum:['play_pause','next','prev','mute','unmute','set_volume']},
+   volume:{type:'INTEGER',description:'0-100, chỉ dùng với set_volume'}},required:['action']}}
+]}];
+function sysPrompt(){
+  const d=new Date();
+  const msgs=MSG.slice(0,15).map(m=>`- [${m.app}] ${m.title}: ${String(m.text).replace(/\s+/g,' ').slice(0,200)} (${ago(m.time)})`).join('\n')||'(không có)';
+  return `Bạn là trợ lý giọng nói trên bảng điều khiển PC Deck của người dùng (tablet đặt cạnh PC Windows).
+Luôn trả lời bằng tiếng Việt, ngắn gọn 1-3 câu, văn bản thường, không markdown, không emoji.
+Lời người dùng đến từ nhận dạng giọng nói nên có thể sai chính tả/dấu: hãy đoán ý hợp lý nhất.
+Bây giờ là ${DAYS[d.getDay()]} ${d.toLocaleDateString('vi-VN')} ${p2(d.getHours())}:${p2(d.getMinutes())}.
+Nút trên Deck: ${(AI.cfg.buttons||[]).join(', ')}.
+App trên PC: ${(AI.cfg.apps||[]).join(', ')}.
+Usage Claude Code: ${USAGE?JSON.stringify({five_hour:USAGE.five_hour,seven_day:USAGE.seven_day,context_pct:USAGE.context_pct}):'chưa có'}.
+Tin nhắn mới trên PC (mới nhất trước):
+${msgs}
+Quy tắc:
+- Muốn mở app/bấm nút: gọi open_app. Xong thì báo ngắn "Đã mở …".
+- Muốn trả lời tin nhắn: gọi draft_reply với "to" chép đúng tên trong danh sách tin nhắn trên. Viết tin tự nhiên như người dùng tự gõ, giữ cách xưng hô hợp với cuộc trò chuyện, không thêm lời chào thừa. Nếu không rõ gửi cho ai thì hỏi lại. Sau khi soạn, chỉ nói ngắn "Bấm Gửi hoặc nói gửi đi".
+- Người dùng muốn sửa bản nháp: gọi lại draft_reply với nội dung mới.
+- Câu hỏi cần thông tin mới/thực tế: gọi web_search rồi tóm tắt kết quả.
+- Không bao giờ nói rằng đã gửi tin nếu hệ thống chưa báo đã gửi.`;
+}
+async function runTool(name,a){
+  try{
+    if(name==='open_app'){return await req(MODE,'/api/ai/open',{name:a.name||''},8000)}
+    if(name==='draft_reply'){AI.draft={app:a.app||'Zalo',to:a.to||'',text:a.text||''};addDraft();
+      return {ok:true,status:'Bản nháp đang hiện trên tablet, chờ người dùng xác nhận. Chưa gửi.'}}
+    if(name==='web_search'){
+      if(!AI.noGrounding){
+        try{
+          const r=await gcall1(AI.cfg.model,{contents:[{role:'user',parts:[{text:`Tra cứu trên Internet và trả lời bằng tiếng Việt, ngắn gọn tối đa 4 câu, có số liệu cụ thể nếu có: ${a.query}`}]}],tools:[{google_search:{}}]});
+          const c=r.candidates&&r.candidates[0];
+          const ans=c&&c.content?(c.content.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(''):'';
+          if(ans)return {answer:ans};
+        }catch(e){AI.noGrounding=true}   // key miễn phí thường không có quota Google Search -> dùng tra cứu qua PC
+      }
+      const s=await req(MODE,'/api/ai/search',{query:a.query},25000);
+      return s.ok?{results:s.results,note:'Kết quả tìm kiếm web (Bing) và nội dung 2 trang đầu. Tóm tắt câu trả lời từ đây, nêu số liệu cụ thể và nguồn ngắn gọn.'}:s;
+    }
+    if(name==='media'){
+      const k={play_pause:'play',next:'next',prev:'prev'}[a.action];
+      if(k)await api('/api/media',{key:k});
+      else if(a.action==='mute'||a.action==='unmute')await api('/api/master',{mute:a.action==='mute'});
+      else if(a.action==='set_volume')await api('/api/master',{vol:Math.max(0,Math.min(100,+a.volume||0))});
+      setTimeout(poll,300);return {ok:true};
+    }
+    return {ok:false,error:'không có công cụ này'};
+  }catch(e){return {ok:false,error:String(e.message||e)}}
+}
+function trimHist(){
+  while(AI.hist.length>24){AI.hist.shift();
+    while(AI.hist.length&&!(AI.hist[0].role==='user'&&AI.hist[0].parts.some(p=>p.text)))AI.hist.shift()}
+}
+async function aiAsk(text){
+  await aiCfg();
+  AI.hist.push({role:'user',parts:[{text:AI.note+text}]});AI.note='';trimHist();
+  for(let i=0;i<6;i++){
+    const r=await gcall({systemInstruction:{parts:[{text:sysPrompt()}]},contents:AI.hist,tools:TOOLS});
+    const c=r.candidates&&r.candidates[0];
+    if(!c||!c.content||!c.content.parts){AI.hist.pop();throw new Error('Gemini không trả lời ('+(c&&c.finishReason||'trống')+')')}
+    AI.hist.push(c.content);
+    const calls=c.content.parts.filter(p=>p.functionCall);
+    if(!calls.length)return c.content.parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('').trim();
+    const resp=[];
+    for(const p of calls){const fr={name:p.functionCall.name,response:await runTool(p.functionCall.name,p.functionCall.args||{})};if(p.functionCall.id)fr.id=p.functionCall.id;resp.push({functionResponse:fr})}
+    AI.hist.push({role:'user',parts:resp});
+  }
+  return '';
+}
+function logEl(cls,html){const el=document.createElement('div');el.className=cls;el.innerHTML=html;
+  const box=$('aiLog');box.appendChild(el);while(box.children.length>12)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;return el}
+function addDraft(){
+  const d=AI.draft;
+  document.querySelectorAll('.draft:not(.done)').forEach(e=>e.classList.add('done'));
+  const can=d.app==='Zalo';
+  const el=logEl('draft',`<div class="to">TRẢ LỜI ${esc(d.app.toUpperCase())} · ${esc(d.to)}</div><div class="tx">${esc(d.text)}</div>
+    <div class="row"><button class="btn" data-a="no">Huỷ</button><button class="btn ${can?'on':''}" data-a="send" ${can?'':'disabled style="opacity:.3"'}>Gửi</button></div>
+    ${can?'':'<div class="to">Hiện chỉ gửi tự động được tin Zalo</div>'}`);
+  el.querySelector('[data-a=no]').onclick=()=>{if(AI.draft&&AI.draft.el===el)cancelDraft()};
+  el.querySelector('[data-a=send]').onclick=()=>{if(AI.draft&&AI.draft.el===el)sendDraft()};
+  d.el=el;
+}
+function cancelDraft(){if(!AI.draft)return;AI.draft.el&&AI.draft.el.classList.add('done');
+  AI.note=`[Hệ thống: người dùng đã huỷ bản nháp gửi ${AI.draft.to}] `;AI.draft=null;setSt('Đã huỷ bản nháp')}
+async function sendDraft(){
+  const d=AI.draft;if(!d||AI.busy)return;AI.busy=true;micState();setSt('Đang gửi trên PC…');
+  const btns=on=>d.el&&d.el.querySelectorAll('button').forEach(b=>b.disabled=!on);
+  btns(false);
+  try{
+    const r=await req(MODE,'/api/ai/send',{app:d.app,to:d.to,text:d.text},30000);
+    if(r.ok){d.el&&d.el.classList.add('done');AI.draft=null;AI.note=`[Hệ thống: đã gửi tin cho ${r.to}] `;
+      logEl('turn-a','Đã gửi cho '+esc(r.to)+'.');setSt('Chạm mic để nói tiếp')}
+    else{logEl('turn-a err','Chưa gửi: '+esc(r.error));setSt('Chưa gửi được');btns(true)}
+  }catch(e){logEl('turn-a err','Chưa gửi: '+esc(e.message));setSt('Chưa gửi được');btns(true)}
+  AI.busy=false;micState();
+}
+function setSt(t,heard){const s=$('aiSt');s.textContent=t;s.classList.toggle('heard',!!heard)}
+function micState(){const b=$('aiMic');b.classList.toggle('on',AI.listening);b.classList.toggle('busy',AI.busy&&!AI.listening)}
+// Im lặng 3 giây thì tự dừng: chưa nói gì -> huỷ; đã nói -> chốt câu và gửi đi
+let silTimer=null,heard='';
+function armSilence(){clearTimeout(silTimer);silTimer=setTimeout(()=>{
+  if(!AI.listening)return;
+  if(heard){Android.stopListen()}
+  else{Android.cancelListen();AI.listening=false;micState();setSt('Không nghe thấy gì. Chạm mic để nói')}
+},3000)}
+function listen(){if(!NATIVE||AI.busy)return;AI.listening=true;heard='';micState();setSt('Đang nghe…');Android.listen();armSilence()}
+$('aiMic').onclick=()=>{if(AI.listening){Android.stopListen();return}listen()};
+$('aiNew').onclick=()=>{AI.hist=[];AI.draft=null;AI.note='';$('aiLog').innerHTML='';setSt('Cuộc trò chuyện mới. Chạm mic để nói')};
+const nv=s=>s.toLowerCase().normalize('NFC').replace(/[.!?,]/g,'').trim();
+window.onSpeech=async(type,text)=>{
+  if(type==='ready'){setSt('Đang nghe…');armSilence();return}
+  if(type==='partial'){if(text&&text!==heard){heard=text;armSilence()}if(text)setSt(text,true);return}
+  if(type==='end')return;
+  clearTimeout(silTimer);if(!AI.listening&&type==='error')return;
+  AI.listening=false;micState();
+  if(type==='error'){setSt(text==='7'||text==='6'?'Không nghe rõ. Chạm mic để nói lại':(/^\d+$/.test(text)?'Lỗi nhận giọng nói ('+text+')':text));return}
+  if(!text){setSt('Không nghe rõ. Chạm mic để nói lại');return}
+  const t=nv(text);
+  if(AI.draft&&/^((ok|oke|ừ|uh|được|đúng rồi|rồi)\s+)*gửi( đi| luôn| nhé| ngay)?$/.test(t)){logEl('turn-u',esc(text));return sendDraft()}
+  if(AI.draft&&/^(huỷ|hủy|thôi|bỏ đi|không gửi|đừng gửi)/.test(t)){logEl('turn-u',esc(text));return cancelDraft()}
+  logEl('turn-u',esc(text));setSt('Đang nghĩ…');AI.busy=true;micState();
+  let ans='';
+  try{ans=await aiAsk(text);if(ans)logEl('turn-a',esc(ans));setSt(AI.draft?'Bấm Gửi hoặc nói “gửi đi”':'Chạm mic để nói tiếp')}
+  catch(e){logEl('turn-a err',esc(e.message||String(e)));setSt('Có lỗi, chạm mic để thử lại')}
+  AI.busy=false;micState();
+  if(AI.draft||/\?\s*$/.test(ans))setTimeout(listen,400);   // đang chờ xác nhận / AI hỏi lại -> tự nghe tiếp
+};
+
+/* ---------------- Usage Claude (từ status line của Claude Code) ---------------- */
+function hm(ts){if(!ts)return'';const d=new Date(typeof ts==='number'&&ts<1e12?ts*1000:ts);if(isNaN(d))return'';
+  const now=new Date();const same=d.toDateString()===now.toDateString();
+  return (same?'':`${d.getDate()}/${d.getMonth()+1} `)+p2(d.getHours())+':'+p2(d.getMinutes())}
+let USAGE=null;
+function renderUsage(u){
+  USAGE=u;const box=$('cu');
+  if(!u){box.innerHTML='<div class="label">Claude</div><div class="cu-n">Chưa có dữ liệu. Mở Claude Code trên PC để cập nhật.</div>';return}
+  const one=(lab,v)=>v?`<div class="stat"><div class="label">${lab}</div><div class="v">${v.pct}<small>%</small></div>
+      <div class="bar"><i style="width:${Math.min(100,v.pct)}%"></i></div><div class="cu-r">${v.resets_at?'reset '+hm(v.resets_at):''}</div></div>`:'';
+  const ctx=u.context_pct!=null?`<div class="stat"><div class="label">Context</div><div class="v">${Math.round(u.context_pct)}<small>%</small></div>
+      <div class="bar"><i style="width:${Math.min(100,u.context_pct)}%"></i></div><div class="cu-r">${esc(u.model||'')}</div></div>`:'';
+  const age=Math.round((Date.now()-u.updated)/60000);
+  box.innerHTML=`<div class="label">Claude usage <span class="cu-r">· cập nhật ${age<1?'vừa xong':age+' phút trước'}</span></div>
+    <div class="stats">${one('5 giờ',u.five_hour)}${one('Tuần',u.seven_day)}${ctx}</div>
+    ${!u.five_hour&&!u.seven_day?'<div class="cu-n">Claude Code chưa gửi số giới hạn 5 giờ / tuần.</div>':''}`;
+}
+
+/* ---------------- Trả lời câu hỏi / xin quyền của Claude Code ---------------- */
+const CQ={done:new Set(),cur:null,sel:{}};
+function renderClaudeQ(list){
+  list=(list||[]).filter(q=>!CQ.done.has(q.id));
+  if(!list.length){if(CQ.cur){CQ.cur=null;$('cq').classList.remove('show')}return}
+  const q=list[0];if(CQ.cur===q.id)return;
+  CQ.cur=q.id;CQ.sel={};
+  const proj=esc((q.project||'').split(/[\\/]/).pop());
+  let h='';
+  if(q.kind==='permission'){
+    h=`<div class="label">Claude xin quyền · ${proj}</div><h2>${esc(q.tool)}</h2>
+      ${q.description?`<div class="cq-d">${esc(q.description)}</div>`:''}<pre class="cq-pre">${esc(q.detail||'')}</pre>
+      <div class="row"><button class="btn" data-d="deny">Từ chối</button><button class="btn on" data-d="allow">Cho phép</button></div>`;
+  }else{
+    h=`<div class="label">Claude hỏi · ${proj}</div>`+q.questions.map((x,qi)=>`<div class="cq-q" data-qi="${qi}">
+        ${x.header?`<div class="cq-h">${esc(x.header)}</div>`:''}<div class="cq-t">${esc(x.question)}</div>
+        <div class="cq-opts">${(x.options||[]).map((o,oi)=>`<button class="cq-o" data-qi="${qi}" data-oi="${oi}"><b>${esc(o.label)}</b>${o.description?`<span>${esc(o.description)}</span>`:''}</button>`).join('')}</div>
+        <input class="cq-other" data-qi="${qi}" placeholder="Hoặc gõ câu trả lời khác…">
+      </div>`).join('')+`<div class="row"><button class="btn on" id="cqSend" disabled style="opacity:.4">Gửi trả lời</button></div>`;
+  }
+  h+=`<button class="btn sm cq-skip" id="cqSkip">Trả lời trên PC</button>`;
+  $('cqp').innerHTML=h;$('cq').classList.add('show');
+  const finish=ans=>{CQ.done.add(q.id);CQ.cur=null;$('cq').classList.remove('show');
+    api('/api/claude/answer',{id:q.id,answer:ans}).catch(()=>{})};
+  $('cqSkip').onclick=()=>finish({skip:true});
+  if(q.kind==='permission'){$('cqp').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>finish({decision:b.dataset.d}));return}
+  const ready=()=>q.questions.every((x,qi)=>(CQ.sel[qi]&&CQ.sel[qi].size)||$('cqp').querySelector(`.cq-other[data-qi="${qi}"]`).value.trim());
+  const upd=()=>{const ok=ready();$('cqSend').disabled=!ok;$('cqSend').style.opacity=ok?1:.4};
+  $('cqp').querySelectorAll('.cq-o').forEach(b=>b.onclick=()=>{
+    const qi=+b.dataset.qi,oi=+b.dataset.oi,multi=!!q.questions[qi].multiSelect;
+    const s=CQ.sel[qi]||(CQ.sel[qi]=new Set());
+    if(multi){s.has(oi)?s.delete(oi):s.add(oi)}else{s.clear();s.add(oi)}
+    $('cqp').querySelectorAll(`.cq-o[data-qi="${qi}"]`).forEach(e=>e.classList.toggle('on',s.has(+e.dataset.oi)));
+    upd();
+  });
+  $('cqp').querySelectorAll('.cq-other').forEach(e=>e.oninput=upd);
+  $('cqSend').onclick=()=>{
+    const answers={};
+    q.questions.forEach((x,qi)=>{
+      const other=$('cqp').querySelector(`.cq-other[data-qi="${qi}"]`).value.trim();
+      const labs=[...(CQ.sel[qi]||[])].sort((a,b)=>a-b).map(oi=>x.options[oi].label);
+      if(other)labs.push(other);
+      answers[x.question]=labs.join(', ');
+    });
+    finish({answers});
+  };
+}
+
+/* ---------------- Sửa / thêm nút ---------------- */
+let BTN=[],EDIT=false,APPS=null;
+const PRESETS=[
+ {label:'Khoá máy',type:'system',target:'lock',icon:'lock'},
+ {label:'Tắt màn hình',type:'system',target:'monitor_off',icon:'moon'},
+ {label:'Ngủ',type:'system',target:'sleep',icon:'moon'},
+ {label:'Bật/tắt mic',type:'system',target:'mic',icon:'mic'},
+ {label:'File Explorer',type:'keys',target:'win+e',icon:'folder',icon_app:'Microsoft.Windows.Explorer'},
+ {label:'Task Manager',type:'keys',target:'ctrl+shift+esc',icon:'pulse'},
+ {label:'Chụp màn hình',type:'keys',target:'win+shift+s',icon:'crop',icon_app:'Microsoft.ScreenSketch_8wekyb3d8bbwe!App'},
+ {label:'Desktop',type:'keys',target:'win+d',icon:'desktop'},
+ {label:'Cài đặt',type:'keys',target:'win+i',icon:'gear'},
+ {label:'Đa nhiệm',type:'keys',target:'win+tab',icon:'desktop'},
+ {label:'Lịch sử clipboard',type:'keys',target:'win+v',icon:'crop'},
+ {label:'Tắt tiếng',type:'keys',target:'volmute',icon:'volx'},
+ {label:'Phát / dừng',type:'keys',target:'play',icon:'play'},
+ {label:'Bài sau',type:'keys',target:'next',icon:'next'},
+ {label:'Bài trước',type:'keys',target:'prev',icon:'prev'},
+];
+const KINDS=[['app','App trên PC'],['func','Chức năng'],['keys','Phím tắt'],['open','Link / thư mục']];
+function kindOf(b){if(b.type==='app')return'app';if(b.type==='open')return'open';
+  if(b.type==='system'||PRESETS.some(p=>p.type===b.type&&p.target===b.target))return'func';return'keys'}
+function renderDeck(){
+  const deck=$('deck');deck.innerHTML='';deck.classList.toggle('editing',EDIT);
+  BTN.forEach((b,i)=>{
+    const k=document.createElement('button');k.className='key';
+    k.innerHTML=(b.img?`<img class="ico" src="${base()+b.img}" alt="">`:svg(b.icon))+`<span>${esc(b.label)}</span>`;
+    if(EDIT){   // nút xoá nhanh: chạm 1 lần hiện "Xoá?", chạm lần nữa mới xoá
+      const x=document.createElement('span');x.className='kdel';x.innerHTML=svg('x');
+      x.onclick=e=>{e.stopPropagation();
+        if(!x.classList.contains('arm')){x.classList.add('arm');x.textContent='Xoá?';setTimeout(()=>{if(x.isConnected){x.classList.remove('arm');x.innerHTML=svg('x')}},3000);return}
+        const list=BTN.slice();list.splice(i,1);saveBtns(list)};
+      k.appendChild(x);
+    }
+    k.onclick=()=>{
+      if(EDIT)return openEditor(i);
+      k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),180);api('/api/button',{index:i}).catch(()=>{})};
+    deck.appendChild(k);
+  });
+  if(EDIT){
+    const add=document.createElement('button');add.className='key add';add.innerHTML='<b>+</b><span>Thêm nút</span>';
+    add.onclick=()=>openEditor(-1);deck.appendChild(add);
+    const done=document.createElement('button');done.className='key done';done.innerHTML='<b>✓</b><span>Xong</span>';
+    done.onclick=()=>{EDIT=false;renderDeck()};deck.appendChild(done);
+  }else{
+    const led=document.createElement('div');led.className='led';led.innerHTML='<span>LED</span><span>Sắp có</span>';
+    deck.appendChild(led);
+  }
+}
+$('editBtns').onclick=()=>{$('sheet').classList.remove('show');EDIT=true;renderDeck()};
+let ED=null;
+function openEditor(i){
+  const b=i>=0?Object.assign({},BTN[i]):{label:'',type:'app',target:'',icon:'dot'};
+  ED={i,b,kind:i>=0?kindOf(b):'app'};
+  $('beTitle').textContent=i>=0?'Sửa nút':'Thêm nút';
+  $('beName').value=b.label||'';
+  $('beDel').style.display=i>=0?'':'none';$('beDel').classList.remove('arm');$('beDel').textContent='Xoá nút';
+  $('beMove').style.display=i>=0?'':'none';
+  $('beKinds').innerHTML=KINDS.map(([k,l])=>`<button class="btn sm" data-k="${k}">${l}</button>`).join('');
+  $('beKinds').querySelectorAll('button').forEach(x=>x.onclick=()=>{ED.kind=x.dataset.k;if(ED.b.type!==({app:'app',open:'open'}[ED.kind]||ED.b.type))ED.b.target='';renderKind()});
+  $('beErr').textContent='';
+  renderKind();$('be').classList.add('show');
+}
+async function renderKind(){
+  $('beKinds').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===ED.kind));
+  const box=$('beBody'),b=ED.b;
+  if(ED.kind==='app'){
+    box.innerHTML='<input id="beQ" placeholder="Tìm app trên PC…"><div class="be-list" id="beList">Đang tải danh sách app…</div>';
+    if(!APPS){try{APPS=await api('/api/apps')}catch(e){$('beList').textContent='Không tải được danh sách app';return}}
+    const draw=()=>{const q=$('beQ').value.trim().toLowerCase();
+      const L=APPS.filter(a=>!q||a.name.toLowerCase().includes(q)).slice(0,80);
+      $('beList').innerHTML=L.map(a=>`<button class="be-it ${b.type==='app'&&b.target===a.id?'on':''}" data-id="${esc(a.id)}" data-n="${esc(a.name)}">${esc(a.name)}</button>`).join('')||'<div class="hint">Không có app nào khớp</div>';
+      $('beList').querySelectorAll('.be-it').forEach(x=>x.onclick=()=>{
+        b.type='app';b.target=x.dataset.id;b.icon='dot';delete b.icon_app;delete b.icon_file;
+        if(!$('beName').value.trim()||ED.autoName)$('beName').value=x.dataset.n;ED.autoName=true;draw()})};
+    $('beQ').oninput=draw;draw();
+  }else if(ED.kind==='func'){
+    box.innerHTML='<div class="be-grid">'+PRESETS.map((p,pi)=>`<button class="be-it ${b.type===p.type&&b.target===p.target?'on':''}" data-pi="${pi}">${svg(p.icon)}${esc(p.label)}</button>`).join('')+'</div>';
+    box.querySelectorAll('.be-it').forEach(x=>x.onclick=()=>{const p=PRESETS[+x.dataset.pi];
+      ED.b=Object.assign({label:ED.b.label},p);delete ED.b.img;
+      if(!$('beName').value.trim()||ED.autoName)$('beName').value=p.label;ED.autoName=true;renderKind()});
+  }else if(ED.kind==='keys'){
+    box.innerHTML=`<input id="beT" placeholder="vd: ctrl+shift+m, win+e, alt+f4, f5" value="${b.type==='keys'?esc(b.target):''}">
+      <div class="hint">Nối các phím bằng dấu +. Phím: ctrl, shift, alt, win, tab, esc, enter, space, del, f1–f24, chữ cái, số.</div>`;
+  }else{
+    box.innerHTML=`<input id="beT" placeholder="https://… hoặc C:\\Thư mục\\file" value="${b.type==='open'?esc(b.target):''}">
+      <div class="hint">Mở trang web, thư mục hoặc file trên PC.</div>`;
+  }
+}
+$('beCancel').onclick=()=>$('be').classList.remove('show');
+async function saveBtns(list){
+  try{
+    const r=await req(MODE,'/api/buttons',{buttons:list.map(b=>{const c=Object.assign({},b);delete c.img;return c})},15000);
+    if(r.error)throw new Error(r.error);
+    $('be').classList.remove('show');loaded=false;await init();return true;
+  }catch(e){$('beErr').textContent='Chưa lưu được: '+e.message;return false}
+}
+$('beSave').onclick=()=>{
+  const b=Object.assign({},ED.b);b.label=$('beName').value.trim();
+  if(ED.kind==='keys'){b.type='keys';b.target=($('beT').value||'').trim().toLowerCase().replace(/\s+/g,'');b.icon=b.icon&&b.icon!=='dot'?b.icon:'dot';delete b.icon_app}
+  if(ED.kind==='open'){b.type='open';b.target=($('beT').value||'').trim();b.icon='globe';delete b.icon_app}
+  if(!b.label){$('beErr').textContent='Nhập tên nút';return}
+  if(!b.target){$('beErr').textContent='Chọn app / chức năng hoặc nhập nội dung';return}
+  const list=BTN.slice();if(ED.i>=0)list[ED.i]=b;else list.push(b);
+  saveBtns(list);
+};
+$('beDel').onclick=()=>{if(ED.i<0)return;const b=$('beDel');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Chạm lần nữa để xoá';return}
+  const list=BTN.slice();list.splice(ED.i,1);saveBtns(list)};
+$('beLeft').onclick=()=>{if(ED.i<=0)return;const list=BTN.slice();[list[ED.i-1],list[ED.i]]=[list[ED.i],list[ED.i-1]];saveBtns(list)};
+$('beRight').onclick=()=>{if(ED.i<0||ED.i>=BTN.length-1)return;const list=BTN.slice();[list[ED.i+1],list[ED.i]]=[list[ED.i],list[ED.i+1]];saveBtns(list)};
+setInterval(poll,1500);
+init();
+async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();poll()}});wake();
+</script>
+</body>
+</html>
